@@ -1,0 +1,23 @@
+name: Report a problem or suggest an improvement
+description: Describe a Linux workload, policy issue or documentation change.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Issues are public. Use a synthetic example and remove sensitive details.
+        Keep real traces, paths, credentials, environment variables and host identifiers private.
+        This project accepts issues only. The maintainer writes the changes.
+  - type: input
+    id: version
+    attributes:
+      label: captrail version, kernel, architecture and distribution
+      description: Include whether you ran inside a container or under an existing policy.
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: What did you expect and what happened?
+      description: Give a small, safe example that someone else can run.
+    validations:
+      required: true

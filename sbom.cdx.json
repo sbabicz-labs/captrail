@@ -1,0 +1,44 @@
+{
+  "$schema": "https://cyclonedx.org/schema/bom-1.6.schema.json",
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "version": 1,
+  "metadata": {
+    "component": {
+      "type": "application",
+      "bom-ref": "captrail",
+      "name": "captrail",
+      "version": "v0.1.0",
+      "licenses": [{"license": {"id": "MIT"}}],
+      "externalReferences": [
+        {"type": "vcs", "url": "https://github.com/sbabicz-labs/captrail"}
+      ]
+    }
+  },
+  "components": [
+    {
+      "type": "library",
+      "bom-ref": "stdlib",
+      "name": "Go standard library",
+      "version": "go1.27.5",
+      "purl": "pkg:golang/stdlib@go1.27.5",
+      "licenses": [{"license": {"id": "BSD-3-Clause"}}],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://dl.google.com/go/go1.27.5.linux-amd64.tar.gz",
+          "hashes": [{"alg": "SHA-256", "content": "174b28eaedab04ef98bf14ee72d24122d14f66fcde618c76028b61d9f88fff91"}]
+        },
+        {
+          "type": "distribution",
+          "url": "https://dl.google.com/go/go1.27.5.linux-arm64.tar.gz",
+          "hashes": [{"alg": "SHA-256", "content": "6646f0fca41f88090aef3ebbfc2b93a80b33c329f16f8a140302809eea0ebbdb"}]
+        }
+      ]
+    }
+  ],
+  "dependencies": [
+    {"ref": "captrail", "dependsOn": ["stdlib"]},
+    {"ref": "stdlib", "dependsOn": []}
+  ]
+}

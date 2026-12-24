@@ -1,0 +1,9 @@
+/captrail
+/dist/
+*.test
+*.out
+*.json
+!/sbom.cdx.json
+__pycache__/
+.serena/
+.DS_Store

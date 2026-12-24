@@ -1,0 +1,58 @@
+name: Draft release
+on:
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: captrail-draft
+  cancel-in-progress: false
+jobs:
+  stage:
+    if: github.repository == 'sbabicz-labs/captrail' && github.ref == 'refs/heads/main'
+    runs-on: nscloud-ubuntu-24.04-amd64-1x2
+    timeout-minutes: 15
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - name: Rebuild the selected tip of main without credentials
+        env:
+          GIT_TERMINAL_PROMPT: "0"
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init -q .
+          git -c credential.helper= fetch -q --no-tags --depth=1 "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" refs/heads/main
+          git checkout -q --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          bash scripts/ci.sh
+      - name: Require passing CI and verify every asset on the new draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          repo="$GITHUB_REPOSITORY"
+          base="repos/$repo"
+          test "$(gh api "$base/commits/main" --jq .sha)" = "$GITHUB_SHA"
+          test "$(gh run list -R "$repo" -w ci.yml -b main -c "$GITHUB_SHA" -L 1 --json conclusion --jq '.[0].conclusion')" = success
+          gh api "$base/immutable-releases" | jq -e '.enabled and .enforced_by_owner'
+          tag=$(jq -er '.metadata.component.version' sbom.cdx.json)
+          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          refs=$(git ls-remote --refs "$GITHUB_SERVER_URL/$repo.git" "refs/tags/$tag")
+          test -z "$refs"
+          gh api --paginate "$base/releases" | jq -es --arg tag "$tag" 'all(.[][]; .tag_name != $tag)'
+          {
+            echo "captrail $tag for Linux x86-64 and arm64. Profile trusted programs and test seccomp policies in staging."
+            echo
+            echo "Built from [$GITHUB_SHA]($GITHUB_SERVER_URL/$repo/commit/$GITHUB_SHA) on [Namespace]($GITHUB_SERVER_URL/$repo/actions/runs/$GITHUB_RUN_ID)."
+            echo
+            echo "See [installation and verification]($GITHUB_SERVER_URL/$repo/blob/$GITHUB_SHA/README.md#install) and [security limits]($GITHUB_SERVER_URL/$repo/blob/$GITHUB_SHA/SECURITY.md)."
+          } > "$RUNNER_TEMP/notes.md"
+          gh release create "$tag" -R "$repo" --draft --target "$GITHUB_SHA" --title "captrail $tag" \
+            --notes-file "$RUNNER_TEMP/notes.md" dist/captrail-linux-{amd64,arm64}{,.cdx.json} \
+            dist/SHA256SUMS dist/LICENSE dist/THIRD_PARTY_NOTICES.txt
+          gh release view "$tag" -R "$repo" --json databaseId,isDraft,targetCommitish,assets > "$RUNNER_TEMP/draft.json"
+          jq -e --arg sha "$GITHUB_SHA" '.isDraft and .targetCommitish == $sha and (.assets | length == 7)' "$RUNNER_TEMP/draft.json"
+          jq -r '.assets[] | (.digest | ltrimstr("sha256:")) + "  " + .name' "$RUNNER_TEMP/draft.json" | sort > "$RUNNER_TEMP/stored"
+          (cd dist && sha256sum ./* | sed 's@  [.]\/@  @' | sort) | diff -u - "$RUNNER_TEMP/stored"
+          jq -r '"Run Release SBOM on main for draft ID \(.databaseId), then verify all eight downloads before publishing."' "$RUNNER_TEMP/draft.json" >> "$GITHUB_STEP_SUMMARY"
