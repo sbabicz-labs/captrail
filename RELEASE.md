@@ -37,11 +37,12 @@ Stop on any error. A draft does not have a published release attestation. GitHub
 repo=sbabicz-labs/captrail
 tag=v0.1.0
 commit=$(git rev-parse HEAD)
-gh api "repos/$repo/immutable-releases" --jq '.enabled and .enforced_by_owner'
-gh workflow run draft.yml -R "$repo" --ref main
+test "$(gh api "repos/$repo/commits/main" --jq .sha)" = "$commit" &&
+  gh api "repos/$repo/immutable-releases" | jq -e '.enabled and .enforced_by_owner' &&
+  gh workflow run draft.yml -R "$repo" --ref main -f reviewed_commit="$commit"
 ```
 
-Require `true` before staging. The [Draft release](https://github.com/sbabicz-labs/captrail/actions/workflows/draft.yml) workflow checks the main branch, CI, the immutable-release setting and version availability. It rebuilds and compares all seven stored digests. Wait for success, then generate the source inventory for that same commit.
+The [immutability endpoint](https://docs.github.com/en/rest/repos/repos#check-if-immutable-releases-are-enabled-for-a-repository) requires repository administration access. Run this preflight as a maintainer and require `true`. Keep administrative credentials off the runner. The [Draft release](https://github.com/sbabicz-labs/captrail/actions/workflows/draft.yml) workflow checks the reviewed SHA against main, verifies CI and version availability, rebuilds and compares all seven stored digests. Wait for success, then generate the source inventory for that same commit.
 
 ```sh
 draft=$(gh release view "$tag" -R "$repo" --json databaseId --jq .databaseId)

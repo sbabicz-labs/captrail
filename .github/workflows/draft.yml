@@ -1,6 +1,11 @@
 name: Draft release
 on:
   workflow_dispatch:
+    inputs:
+      reviewed_commit:
+        description: Full main SHA reviewed after checking owner-enforced release immutability
+        type: string
+        required: true
 permissions: {}
 concurrency:
   group: captrail-draft
@@ -11,15 +16,17 @@ jobs:
     runs-on: nscloud-ubuntu-24.04-amd64-1x2
     timeout-minutes: 15
     permissions:
-      actions: read
-      contents: write
+      actions: read  # verify CI for this exact head
+      contents: write  # create and check a draft in the last step
     steps:
       - name: Rebuild the selected tip of main without credentials
         env:
           GIT_TERMINAL_PROMPT: "0"
+          REVIEWED_COMMIT: ${{ inputs.reviewed_commit }}
         shell: bash
         run: |
           set -euo pipefail
+          test "$REVIEWED_COMMIT" = "$GITHUB_SHA"
           git init -q .
           git -c credential.helper= fetch -q --no-tags --depth=1 "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" refs/heads/main
           git checkout -q --detach FETCH_HEAD
@@ -35,7 +42,6 @@ jobs:
           base="repos/$repo"
           test "$(gh api "$base/commits/main" --jq .sha)" = "$GITHUB_SHA"
           test "$(gh run list -R "$repo" -w ci.yml -b main -c "$GITHUB_SHA" -L 1 --json conclusion --jq '.[0].conclusion')" = success
-          gh api "$base/immutable-releases" | jq -e '.enabled and .enforced_by_owner'
           tag=$(jq -er '.metadata.component.version' sbom.cdx.json)
           [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
           refs=$(git ls-remote --refs "$GITHUB_SERVER_URL/$repo.git" "refs/tags/$tag")
