@@ -6,16 +6,25 @@ The baseline records evidence from the runs you choose. A capability in `CapEff`
 
 ## Install
 
-Linux x86-64 or arm64, kernel 5.3 or newer, procfs and seccomp filter support. Use the native ABI. Build from this checkout with Go 1.27.5. The executable has no third-party Go modules, cgo requirement or runtime dependency on strace.
+Linux x86-64 or arm64, kernel 5.3 or newer, procfs and seccomp filter support. Use the native ABI.
+
+[Download v0.1.0](https://github.com/sbabicz-labs/captrail/releases/tag/v0.1.0), built from [commit `c7f0b621`](https://github.com/sbabicz-labs/captrail/commit/c7f0b621307abe8bddadccfb9b508263a9295b32). [Verify the release and executable](RELEASE.md#verify-a-published-binary) before running it. The examples below assume the verified executable is named `./captrail`.
+
+| Linux binary | SHA-256 |
+| --- | --- |
+| [x86-64](https://github.com/sbabicz-labs/captrail/releases/download/v0.1.0/captrail-linux-amd64) | `a86c71a260c0632b6d77bf98f1d0f08e6feda2004db8444dffbb4c110f23e5b0` |
+| [arm64](https://github.com/sbabicz-labs/captrail/releases/download/v0.1.0/captrail-linux-arm64) | `af5c5baefdbf235148bb7e5dfba98b6fbd2bf3e6670508dabee99d2edfb05c7d` |
+
+### Build from source
+
+Use Go 1.27.5. The [CycloneDX inventory](sbom.cdx.json) contains the SHA-256 pins for the Linux Go archives. The executable has no third-party Go modules, cgo requirement or runtime dependency on strace.
 
 ```sh
-git clone https://github.com/sbabicz-labs/captrail.git
+git clone --branch v0.1.0 --depth 1 https://github.com/sbabicz-labs/captrail.git
 cd captrail
 CGO_ENABLED=0 GOWORK=off GOPROXY=off GOTOOLCHAIN=local go build -trimpath -o captrail .
 ./captrail --version
 ```
-
-For a [published release](https://github.com/sbabicz-labs/captrail/releases), verify the tag and the matching executable before running it. The [release guide](RELEASE.md) includes the verification commands. The [CycloneDX inventory](sbom.cdx.json) also contains the SHA-256 pins for the Linux Go archives.
 
 ## Try it without root
 
